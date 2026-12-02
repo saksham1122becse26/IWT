@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Grade Dashboard</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+ --bg:#f1f5f9;
+ --card:#fff;
+ --text:#0f172a;
+ --muted:#64748b;
+ --border:#e2e8f0;
+ --primary:#4f46e5;
+ --header:#111827;
+}
+
+body{
+ font-family:Arial,sans-serif;
+ background:var(--bg);
+ color:var(--text);
+ padding:25px;
+ transition:.3s;
+}
+
+.container{max-width:1500px;margin:auto}
+
+header{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:15px;
+ margin-bottom:25px;
+}
+
+h1{font-size:clamp(24px,4vw,38px)}
+p{color:var(--muted);margin-top:8px}
+
+button{
+ border:0;
+ border-radius:10px;
+ padding:12px 16px;
+ cursor:pointer;
+ font-weight:bold;
+}
+
+.primary{background:var(--primary);color:white}
+.secondary{background:var(--card);color:var(--text);border:1px solid var(--border)}
+
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+
+.stats{
+ display:grid;
+ grid-template-columns:repeat(4,1fr);
+ gap:18px;
+ margin-bottom:25px;
+}
+
+.stat{
+ background:var(--card);
+ border:1px solid var(--border);
+ border-radius:16px;
+ padding:22px;
+ box-shadow:0 8px 25px #00000008;
+}
+
+.stat span{font-size:12px;color:var(--muted);font-weight:bold}
+.stat h2{font-size:30px;margin-top:12px}
+
+.card{
+ background:var(--card);
+ border:1px solid var(--border);
+ border-radius:18px;
+ overflow:hidden;
+}
+
+.toolbar{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:15px;
+ padding:22px;
+}
+
+.controls{display:flex;gap:10px;flex-wrap:wrap}
+
+input,select{
+ padding:11px;
+ border:1px solid var(--border);
+ border-radius:8px;
+ background:var(--card);
+ color:var(--text);
+ width:120px;
+}
+
+#search{width:200px}
+
+.table-wrap{overflow-x:auto}
+
+table{
+ width:100%;
+ min-width:1150px;
+ border-collapse:collapse;
+ text-align:left;
+}
+
+thead{background:var(--header);color:white}
+
+th{
+ padding:15px;
+ font-size:12px;
+ white-space:nowrap;
+}
+
+td{
+ padding:14px 15px;
+ border-bottom:1px solid var(--border);
+ font-size:14px;
+ white-space:nowrap;
+}
+
+tbody tr:hover{background:#eef2ff}
+
+.name{font-weight:bold}
+
+.marks{
+ width:65px;
+ text-align:center;
+ padding:8px 4px;
+}
+
+.average{font-weight:bold;color:var(--primary)}
+
+.grade{
+ padding:6px 10px;
+ border-radius:7px;
+ font-weight:bold;
+ background:#e0e7ff;
+ color:#3730a3;
+}
+
+.fail{background:#fee2e2;color:#b91c1c}
+
+.pass{color:#16a34a;font-weight:bold}
+.failed{color:#dc2626;font-weight:bold}
+
+.delete{
+ background:#fee2e2;
+ color:#b91c1c;
+ padding:7px 10px;
+}
+
+.footer{
+ display:flex;
+ justify-content:space-between;
+ flex-wrap:wrap;
+ padding:18px 22px;
+ color:var(--muted);
+ font-size:13px;
+}
+
+/* DARK MODE */
+
+body.dark{
+ --bg:#0b1120;
+ --card:#111827;
+ --text:#f1f5f9;
+ --muted:#94a3b8;
+ --border:#293548;
+ --header:#020617;
+}
+
+body.dark tbody tr:hover{background:#1e293b}
+body.dark .grade{background:#312e81;color:#e0e7ff}
+body.dark .fail,body.dark .delete{background:#450a0a;color:#fecaca}
+
+/* RESPONSIVE */
+
+@media(max-width:900px){
+ .stats{grid-template-columns:repeat(2,1fr)}
+ body{padding:15px}
+}
+
+@media(max-width:500px){
+ .stats{gap:10px}
+ .stat{padding:15px}
+ .stat h2{font-size:24px}
+ #search{width:100%}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+ <div>
+  <h1>🎓 GradeMaster</h1>
+  <p>Advanced Student Academic Dashboard</p>
+ </div>
+
+ <div class="actions">
+  <button class="secondary" onclick="toggleDark()">🌙 Theme</button>
+  <button class="primary" onclick="addStudent()">+ Add Student</button>
+  <button class="secondary" onclick="exportCSV()">⬇ Export CSV</button>
+ </div>
+</header>
+
+<section class="stats">
+
+ <div class="stat">
+  <span>TOTAL STUDENTS</span>
+  <h2 id="total">0</h2>
+ </div>
+
+ <div class="stat">
+  <span>CLASS AVERAGE</span>
+  <h2 id="classAvg">0%</h2>
+ </div>
+
+ <div class="stat">
+  <span>PASS RATE</span>
+  <h2 id="passRate">0%</h2>
+ </div>
+
+ <div class="stat">
+  <span>TOP PERFORMER</span>
+  <h2 id="topStudent">—</h2>
+ </div>
+
+</section>
+
+<section class="card">
+
+ <div class="toolbar">
+  <div>
+   <h2>Student Marks Table</h2>
+   <p>Live average and grade calculation</p>
+  </div>
+
+  <div class="controls">
+   <input id="search" placeholder="Search student..." oninput="render()">
+
+   <select id="filter" onchange="render()">
+    <option value="ALL">All Grades</option>
+    <option>A+</option>
+    <option>A</option>
+    <option>B+</option>
+    <option>B</option>
+    <option>C</option>
+    <option>D</option>
+    <option>F</option>
+   </select>
+  </div>
+ </div>
+
+ <div class="table-wrap">
+  <table>
+   <thead>
+    <tr>
+     <th>Rank</th>
+     <th>Student Name</th>
+     <th>Roll No.</th>
+     <th>FCS</th>
+     <th>TWT</th>
+     <th>LAC</th>
+     <th>SPC</th>
+     <th>Average</th>
+     <th>Percentage</th>
+     <th>Grade</th>
+     <th>Status</th>
+     <th>Action</th>
+    </tr>
+   </thead>
+
+   <tbody id="tbody"></tbody>
+  </table>
+ </div>
+
+ <div class="footer">
+  <span id="count">Showing 0 students</span>
+  <span>Maximum marks: 100 | Passing: 40</span>
+ </div>
+
+</section>
+
+</div>
+
+<script>
+
+const subjects=["FCS","TWT","LAC","SPC"];
+
+let students=[
+ {name:"Anshul Saharan",roll:"001",marks:[85,78,90,77]},
+ {name:"Rahul Kumar",roll:"002",marks:[72,80,75,68]},
+ {name:"Priya Sharma",roll:"003",marks:[95,92,89,96]},
+ {name:"Aman Singh",roll:"004",marks:[45,55,60,48]},
+ {name:"Neha Verma",roll:"005",marks:[35,42,38,30]}
+];
+
+/* GRADE CALCULATOR */
+
+function getGrade(avg){
+ if(avg>=90)return"A+";
+ if(avg>=80)return"A";
+ if(avg>=70)return"B+";
+ if(avg>=60)return"B";
+ if(avg>=50)return"C";
+ if(avg>=40)return"D";
+ return"F";
+}
+
+/* STUDENT CALCULATION */
+
+function calculate(student){
+ const total=student.marks.reduce((a,b)=>a+b,0);
+ const avg=total/subjects.length;
+ const grade=getGrade(avg);
+ const passed=student.marks.every(m=>m>=40);
+
+ return{
+  total,
+  avg,
+  grade,
+  passed
+ };
+}
+
+/* RENDER TABLE */
+
+function render(){
+
+ const search=document.getElementById("search").value.toLowerCase();
+ const filter=document.getElementById("filter").value;
+
+ let sorted=[...students].sort(
+  (a,b)=>calculate(b).avg-calculate(a).avg
+ );
+
+ const filtered=sorted.filter(s=>{
+  const c=calculate(s);
+
+  return(
+   (s.name.toLowerCase().includes(search)||
+    s.roll.toLowerCase().includes(search))&&
+   (filter==="ALL"||c.grade===filter)
+  );
+ });
+
+ const tbody=document.getElementById("tbody");
+ tbody.innerHTML="";
+
+ filtered.forEach((student,index)=>{
+
+  const c=calculate(student);
+
+  const tr=document.createElement("tr");
+
+  let html=`
+   <td><b>#${sorted.indexOf(student)+1}</b></td>
+   <td class="name">${escapeHTML(student.name)}</td>
+   <td>${escapeHTML(student.roll)}</td>
+  `;
+
+  student.marks.forEach((mark,subjectIndex)=>{
+   html+=`
+    <td>
+     <input
+      class="marks"
+      type="number"
+      min="0"
+      max="100"
+      value="${mark}"
+      onchange="updateMark(${students.indexOf(student)},${subjectIndex},this.value)"
+     >
+    </td>
+   `;
+  });
+
+  html+=`
+   <td class="average">${c.avg.toFixed(2)}</td>
+   <td>${c.avg.toFixed(2)}%</td>
+   <td>
+    <span class="grade ${c.grade==="F"?"fail":""}">
+     ${c.grade}
+    </span>
+   </td>
+   <td class="${c.passed?"pass":"failed"}">
+    ${c.passed?"PASS":"FAIL"}
+   </td>
+   <td>
+    <button class="delete"
+     onclick="deleteStudent(${students.indexOf(student)})">
+     Delete
+    </button>
+   </td>
+  `;
+
+  tr.innerHTML=html;
+  tbody.appendChild(tr);
+ });
+
+ document.getElementById("count").textContent=
+  `Showing ${filtered.length} of ${students.length} students`;
+
+ updateStats();
+}
+
+/* UPDATE MARKS */
+
+function updateMark(studentIndex,subjectIndex,value){
+
+ let mark=Number(value);
+
+ if(!Number.isFinite(mark))mark=0;
+
+ mark=Math.max(0,Math.min(100,mark));
+
+ students[studentIndex].marks[subjectIndex]=mark;
+
+ render();
+}
+
+/* ADD STUDENT */
+
+function addStudent(){
+
+ const name=prompt("Enter student name:");
+ if(!name||!name.trim())return;
+
+ const roll=prompt("Enter roll number:");
+ if(!roll||!roll.trim())return;
+
+ students.push({
+  name:name.trim(),
+  roll:roll.trim(),
+  marks:[0,0,0,0]
+ });
+
+ render();
+}
+
+/* DELETE STUDENT */
+
+function deleteStudent(index){
+
+ if(confirm("Delete this student?")){
+  students.splice(index,1);
+  render();
+ }
+}
+
+/* DASHBOARD STATS */
+
+function updateStats(){
+
+ const total=students.length;
+
+ document.getElementById("total").textContent=total;
+
+ if(total===0){
+  document.getElementById("classAvg").textContent="0%";
+  document.getElementById("passRate").textContent="0%";
+  document.getElementById("topStudent").textContent="—";
+  return;
+ }
+
+ const averages=students.map(s=>calculate(s).avg);
+
+ const classAverage=
+  averages.reduce((a,b)=>a+b,0)/total;
+
+ const passed=students.filter(s=>calculate(s).passed).length;
+
+ const passRate=(passed/total)*100;
+
+ const topIndex=averages.indexOf(Math.max(...averages));
+
+ document.getElementById("classAvg").textContent=
+  classAverage.toFixed(2)+"%";
+
+ document.getElementById("passRate").textContent=
+  passRate.toFixed(0)+"%";
+
+ document.getElementById("topStudent").textContent=
+  students[topIndex].name.split(" ")[0];
+}
+
+/* DARK MODE */
+
+function toggleDark(){
+ document.body.classList.toggle("dark");
+}
+
+/* ESCAPE HTML */
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,char=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ }[char]));
+}
+
+/* EXPORT CSV */
+
+function exportCSV(){
+
+ const headers=[
+  "Rank","Student","Roll No.",
+  ...subjects,
+  "Average","Percentage","Grade","Status"
+ ];
+
+ const rows=[headers];
+
+ [...students]
+  .sort((a,b)=>calculate(b).avg-calculate(a).avg)
+  .forEach((s,index)=>{
+
+   const c=calculate(s);
+
+   rows.push([
+    index+1,
+    s.name,
+    s.roll,
+    ...s.marks,
+    c.avg.toFixed(2),
+    c.avg.toFixed(2)+"%",
+    c.grade,
+    c.passed?"PASS":"FAIL"
+   ]);
+  });
+
+ const csv=rows.map(row=>
+  row.map(cell=>`"${String(cell).replace(/"/g,'""')}"`).join(",")
+ ).join("\n");
+
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+
+ const url=URL.createObjectURL(blob);
+
+ const a=document.createElement("a");
+
+ a.href=url;
+ a.download="student-marks.csv";
+ a.click();
+
+ URL.revokeObjectURL(url);
+}
+
+/* INITIALIZE */
+
+render();
+
+</script>
+
+</body>
+</html>

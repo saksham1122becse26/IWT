@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADMISSION FORM</title>
+    <link rel="icon" type="image/png" href="puneet.jpg ">                                      
+</head>
+<body>
+    <form actions="/submit" methods="post">
+        <fieldset>
+        <label>User Name </label>
+        <input type="text" name="username"><br><br>
+        <label>Password</label>
+        <input type="password" name="passkey"><br>
+        </fieldset>
+    
+        <label for="Gender">Select Gender</label><br>
+        
+        
+        Male<input type="radio" name="gender">
+        Female<input type="radio" name="gender">
+        Transgender<input type="radio" name="gender"><br>
+        <select>
+            <optgroup label="SECTION-A">
+            <option>Rammi🧑</option>
+            <option>Raju🧑</option>
+            </optgroup>
+            <optgroup label="SECTION-B">
+            <option>Sonu🧑</option>
+            <option>Pawan🧑</option>
+            </optgroup>
+            </select>
+        </select><br>
+        <textarea rows="10" cols="20" disabled styles="resize:none;">User is not allowed to make changes</textarea><br>
+        <input type="number" values="10"><br>
+        <input type="hidden"></input><br>
+        <label>Profile Pic</label><br>
+        <input type="file" name="file" id="profile pic" accept=".jpg ,.jpeg,.png"><br><br>
+
+    </form>
+</body>
+</html>
